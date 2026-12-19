@@ -939,8 +939,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.notifications": {
-      "name": "notifications",
+    "public.tradezzz_notifications": {
+      "name": "tradezzz_notifications",
       "schema": "",
       "columns": {
         "id": {
@@ -1017,8 +1017,8 @@
         }
       },
       "indexes": {
-        "notifications_owner_read_idx": {
-          "name": "notifications_owner_read_idx",
+        "tradezzz_notifications_owner_read_idx": {
+          "name": "tradezzz_notifications_owner_read_idx",
           "columns": [
             {
               "expression": "owner_email",

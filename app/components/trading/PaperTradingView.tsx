@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useActionMutation,
   useActionQuery,
 } from "@agent-native/core/client/hooks";
 import {
+  IconCloudDownload,
+  IconPlayerPlay,
+  IconPlayerStop,
   IconReceipt,
   IconRefresh,
   IconShieldCheck,
@@ -50,6 +53,64 @@ export default function PaperTradingView() {
 
   const initMutation = useActionMutation("init-paper-account");
   const orderMutation = useActionMutation("place-paper-order");
+  const syncYahooMutation = useActionMutation("sync-yahoo-market-data");
+  const autoPilotMutation = useActionMutation("run-paper-autopilot");
+
+  const [autoLoopActive, setAutoLoopActive] = useState(false);
+  const [lastCycleInfo, setLastCycleInfo] = useState<string>("");
+  const autoPilotRef = useRef(autoPilotMutation);
+  autoPilotRef.current = autoPilotMutation;
+
+  const runAutoPilotCycle = () => {
+    autoPilotRef.current.mutate(
+      { syncLiveFirst: true, timeframe: "1d", maxInstruments: 10, maxNewEntries: 2 },
+      {
+        onSuccess: (res: {
+          syncedInstruments?: number;
+          entries?: Array<{ symbol: string; qty: number; fillPrice: number }>;
+          exits?: Array<{ symbol: string; reason: string; realizedPnlInr: number }>;
+        }) => {
+          const buys = res.entries?.length ?? 0;
+          const sells = res.exits?.length ?? 0;
+          const msg = `Synced ${res.syncedInstruments ?? 0} NSE stocks · ${buys} auto-buy(s), ${sells} auto-exit(s)`;
+          setLastCycleInfo(msg);
+          toast.success(msg);
+        },
+        onError: (err) => {
+          setAutoLoopActive(false);
+          toast.error(err instanceof Error ? err.message : "Auto-Pilot paused");
+        },
+      },
+    );
+  };
+
+  useEffect(() => {
+    if (!autoLoopActive) return;
+    const timer = setInterval(() => {
+      if (!autoPilotRef.current.isPending) {
+        runAutoPilotCycle();
+      }
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [autoLoopActive]);
+
+  const handleSyncFreeData = () => {
+    syncYahooMutation.mutate(
+      { timeframe: "1d", limit: 10 },
+      {
+        onSuccess: (res: {
+          syncedInstruments?: number;
+          totalCandlesInserted?: number;
+        }) => {
+          toast.success(
+            `Synced ${res.syncedInstruments ?? 0} NSE stocks (${res.totalCandlesInserted ?? 0} candles) via Yahoo Finance.`,
+          );
+        },
+        onError: (err) =>
+          toast.error(err instanceof Error ? err.message : "Sync failed"),
+      },
+    );
+  };
 
   const instruments = (instrumentsData?.items ?? []) as Array<{
     id: string;
@@ -152,6 +213,76 @@ export default function PaperTradingView() {
           </button>
         </div>
       </div>
+
+      <section className="panel space-y-3 border-primary/30 bg-primary/5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="eyebrow">ZERO-COST AUTO-PILOT (YAHOO .NS)</div>
+            <h2 className="text-base font-bold">
+              1-Click Automated Paper Trading
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Fetches free NSE prices globally (no Indian IP or broker key
+              needed), checks Stop-Loss/Target exits, and places risk-checked
+              virtual trades automatically.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSyncFreeData}
+              disabled={syncYahooMutation.isPending}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium hover:bg-muted"
+            >
+              <IconCloudDownload size={15} />
+              {syncYahooMutation.isPending
+                ? "Syncing NSE..."
+                : "Sync Free NSE Prices"}
+            </button>
+            <button
+              type="button"
+              onClick={runAutoPilotCycle}
+              disabled={autoPilotMutation.isPending}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+            >
+              <IconPlayerPlay size={15} />
+              {autoPilotMutation.isPending
+                ? "Running Auto-Pilot..."
+                : "Run Auto-Pilot Once"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !autoLoopActive;
+                setAutoLoopActive(next);
+                if (next && !autoPilotMutation.isPending) {
+                  runAutoPilotCycle();
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${
+                autoLoopActive
+                  ? "bg-destructive text-destructive-foreground"
+                  : "border border-border bg-background hover:bg-muted"
+              }`}
+            >
+              {autoLoopActive ? (
+                <>
+                  <IconPlayerStop size={15} /> Stop Auto-Loop (60s)
+                </>
+              ) : (
+                <>
+                  <IconPlayerPlay size={15} /> Start Auto-Loop (60s)
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+        {lastCycleInfo && (
+          <div className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
+            Last Auto-Pilot cycle: <strong>{lastCycleInfo}</strong>
+          </div>
+        )}
+      </section>
 
       {!account ? (
         <section className="panel space-y-3">

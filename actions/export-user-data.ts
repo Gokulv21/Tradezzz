@@ -6,7 +6,7 @@ import { getDb, schema } from "../server/db.js";
 
 export default defineAction({
   description:
-    "Export all tenant-scoped user data (profile, risk limits, consents, signals, backtests, paper trades, subscriptions, and audit logs) as JSON for DPDP/compliance portability.",
+    "Export all tenant-scoped profile, risk, consent, notification, signal, backtest, paper trading, broker, billing, subscription, and audit data as JSON for portability.",
   schema: z.object({}),
   http: { method: "GET" },
   readOnly: true,
@@ -36,22 +36,67 @@ export default defineAction({
       .select()
       .from(schema.signals)
       .where(eq(schema.signals.ownerEmail, ownerEmail))
-      .orderBy(desc(schema.signals.createdAt))
-      .limit(100);
+      .orderBy(desc(schema.signals.createdAt));
 
     const backtests = await db
       .select()
       .from(schema.backtests)
       .where(eq(schema.backtests.ownerEmail, ownerEmail))
-      .orderBy(desc(schema.backtests.createdAt))
-      .limit(50);
+      .orderBy(desc(schema.backtests.createdAt));
 
     const paperOrders = await db
       .select()
       .from(schema.paperOrders)
       .where(eq(schema.paperOrders.ownerEmail, ownerEmail))
-      .orderBy(desc(schema.paperOrders.createdAt))
-      .limit(100);
+      .orderBy(desc(schema.paperOrders.createdAt));
+
+    const [paperAccount] = await db
+      .select()
+      .from(schema.paperAccounts)
+      .where(eq(schema.paperAccounts.ownerEmail, ownerEmail))
+      .limit(1);
+
+    const paperPositions = await db
+      .select()
+      .from(schema.paperPositions)
+      .where(eq(schema.paperPositions.ownerEmail, ownerEmail));
+
+    const notifications = await db
+      .select()
+      .from(schema.notifications)
+      .where(eq(schema.notifications.ownerEmail, ownerEmail))
+      .orderBy(desc(schema.notifications.createdAt));
+
+    const brokerConnections = await db
+      .select({
+        id: schema.brokerConnections.id,
+        brokerCode: schema.brokerConnections.brokerCode,
+        displayName: schema.brokerConnections.displayName,
+        status: schema.brokerConnections.status,
+        permissionScope: schema.brokerConnections.permissionScope,
+        lastSyncAt: schema.brokerConnections.lastSyncAt,
+        expiresAt: schema.brokerConnections.expiresAt,
+        createdAt: schema.brokerConnections.createdAt,
+      })
+      .from(schema.brokerConnections)
+      .where(eq(schema.brokerConnections.ownerEmail, ownerEmail));
+
+    const brokerHoldings = await db
+      .select()
+      .from(schema.portfolioHoldings)
+      .where(eq(schema.portfolioHoldings.ownerEmail, ownerEmail));
+
+    const executionOrders = await db
+      .select()
+      .from(schema.executionOrders)
+      .where(eq(schema.executionOrders.ownerEmail, ownerEmail))
+      .orderBy(desc(schema.executionOrders.createdAt));
+
+    const billingRecords = await db
+      .select()
+      .from(schema.billingRecords)
+      .where(eq(schema.billingRecords.ownerEmail, ownerEmail))
+      .orderBy(desc(schema.billingRecords.createdAt));
 
     const [subscription] = await db
       .select()
@@ -63,8 +108,7 @@ export default defineAction({
       .select()
       .from(schema.auditLogs)
       .where(eq(schema.auditLogs.ownerEmail, ownerEmail))
-      .orderBy(desc(schema.auditLogs.createdAt))
-      .limit(200);
+      .orderBy(desc(schema.auditLogs.createdAt));
 
     return {
       exportedAt: new Date().toISOString(),
@@ -72,9 +116,16 @@ export default defineAction({
       profile: profile ?? null,
       riskProfile: riskProfile ?? null,
       consents,
+      notifications,
       signals,
       backtests,
+      paperAccount: paperAccount ?? null,
+      paperPositions,
       paperOrders,
+      brokerConnections,
+      brokerHoldings,
+      executionOrders,
+      billingRecords,
       subscription: subscription ?? null,
       auditLogs,
     };

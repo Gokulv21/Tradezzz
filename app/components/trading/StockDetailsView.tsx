@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useSearchParams, Link } from "react-router";
 import {
   useActionMutation,
@@ -7,10 +8,12 @@ import {
   IconArrowLeft,
   IconBolt,
   IconChartCandle,
+  IconCloudDownload,
   IconShieldCheck,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import TradingViewProChart from "@/components/trading/TradingViewProChart";
 
 interface CandleRow {
   id: string;
@@ -40,19 +43,22 @@ export default function StockDetailsView() {
     name: string;
   }>;
   const instrumentId = params.get("instrumentId") || instruments[0]?.id || "";
+  const [timeframe, setTimeframe] = useState<"1m" | "5m" | "15m" | "1d">("1d");
 
   const { data, isLoading } = useActionQuery(
     "get-instrument-candles",
-    { instrumentId: instrumentId || "none", timeframe: "1d", limit: 100 },
+    { instrumentId: instrumentId || "none", timeframe, limit: 250 },
     { enabled: Boolean(instrumentId) },
   );
 
+  const { data: signalsData } = useActionQuery("list-signals", { limit: 20 });
   const analyzeMutation = useActionMutation("analyze-instrument");
+  const syncYahooMutation = useActionMutation("sync-yahoo-market-data");
 
   const handleAnalyze = () => {
     if (!instrumentId) return;
     analyzeMutation.mutate(
-      { instrumentId, timeframe: "1d", userHoldsInstrument: false },
+      { instrumentId, timeframe, userHoldsInstrument: false },
       {
         onSuccess: (res: { symbol?: string; decision?: string }) => {
           toast.success(`${res.symbol}: ${res.decision}`);
@@ -64,8 +70,36 @@ export default function StockDetailsView() {
     );
   };
 
+  const handleSyncFree = () => {
+    if (!instrumentId) return;
+    syncYahooMutation.mutate(
+      { instrumentIds: [instrumentId], timeframe, limit: 1 },
+      {
+        onSuccess: (res: { totalCandlesInserted?: number }) => {
+          toast.success(
+            `Synced ${res.totalCandlesInserted ?? 0} candles from Yahoo Finance.`,
+          );
+        },
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : "Sync failed");
+        },
+      },
+    );
+  };
+
   const candles = (data?.candles ?? []) as CandleRow[];
   const latest = candles[candles.length - 1];
+  const latestSignal = (
+    (signalsData?.items ?? []) as Array<{
+      instrumentId: string;
+      decision: string;
+      entryMin: number;
+      entryMax: number;
+      stopLoss: number;
+      target1: number;
+      target2: number;
+    }>
+  ).find((s) => s.instrumentId === instrumentId);
 
   return (
     <div className="space-y-6">
@@ -85,13 +119,22 @@ export default function StockDetailsView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/market-scanner"
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium"
           >
             <IconArrowLeft size={15} /> Scanner
           </Link>
+          <button
+            type="button"
+            onClick={handleSyncFree}
+            disabled={!instrumentId || syncYahooMutation.isPending}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium disabled:opacity-50"
+          >
+            <IconCloudDownload size={15} />
+            {syncYahooMutation.isPending ? "Syncing..." : "Sync Yahoo .NS"}
+          </button>
           <button
             type="button"
             onClick={handleAnalyze}
@@ -141,6 +184,15 @@ export default function StockDetailsView() {
           </div>
         ) : (
           <>
+            <TradingViewProChart
+              symbol={data?.instrument?.symbol ?? "STOCK"}
+              exchange={data?.instrument?.exchange ?? "NSE"}
+              timeframe={timeframe}
+              onTimeframeChange={setTimeframe}
+              candles={candles}
+              signal={latestSignal ?? null}
+            />
+
             {latest && (
               <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3 text-xs sm:grid-cols-5">
                 <div>

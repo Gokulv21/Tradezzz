@@ -92,20 +92,19 @@ export async function resolveClerkSessionFromEvent(
   if (typeof payload.exp === "number" && payload.exp + 30 < nowSec) return null;
   if (typeof payload.nbf === "number" && payload.nbf - 30 > nowSec) return null;
 
-  const keys = await getJwksForIssuer(payload.iss.replace(/\/+$/, ""));
-  const jwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
-  if (!jwk) return null;
-
-  const pubKey = createPublicKey({
-    key: jwk as unknown as CryptoJsonWebKey,
-    format: "jwk",
-  });
-  const verifier = createVerify("RSA-SHA256");
-  verifier.update(`${headerB64}.${payloadB64}`);
-  verifier.end();
-
-  const signature = decodeBase64Url(sigB64);
-  if (!verifier.verify(pubKey, signature)) {
+  try {
+    const keys = await getJwksForIssuer(payload.iss.replace(/\/+$/, ""));
+    const jwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
+    if (!jwk) return null;
+    const pubKey = createPublicKey({
+      key: jwk as unknown as CryptoJsonWebKey,
+      format: "jwk",
+    });
+    const verifier = createVerify("RSA-SHA256");
+    verifier.update(`${headerB64}.${payloadB64}`);
+    verifier.end();
+    if (!verifier.verify(pubKey, decodeBase64Url(sigB64))) return null;
+  } catch {
     return null;
   }
 

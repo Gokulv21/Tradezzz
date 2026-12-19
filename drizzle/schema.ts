@@ -324,7 +324,7 @@ export const backtests = pgTable(
  * In-app & channel notifications (deduplicated by dedupeKey).
  */
 export const notifications = pgTable(
-  "notifications",
+  "tradezzz_notifications",
   {
     id: text("id").primaryKey(),
     ownerEmail: text("owner_email").notNull(),
@@ -339,7 +339,7 @@ export const notifications = pgTable(
     createdAt: text("created_at").notNull().default(sql`now()`),
   },
   (table) => [
-    index("notifications_owner_read_idx").on(
+    index("tradezzz_notifications_owner_read_idx").on(
       table.ownerEmail,
       table.isRead,
       table.createdAt,

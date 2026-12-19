@@ -3,7 +3,7 @@ import {
   getRequestOrgId,
   getRequestUserEmail,
 } from "@agent-native/core/server/request-context";
-import { and, asc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "../server/db.js";
 import { generateTradeDecision } from "../server/lib/decision-engine.js";
@@ -54,8 +54,9 @@ export default defineAction({
           eq(schema.historicalCandles.timeframe, timeframe),
         ),
       )
-      .orderBy(asc(schema.historicalCandles.timestampUtc))
+      .orderBy(desc(schema.historicalCandles.timestampUtc))
       .limit(250);
+    candles.reverse();
 
     const latestStatus = (candles[candles.length - 1]?.dataStatus ??
       "HISTORICAL") as CandleDataStatus;

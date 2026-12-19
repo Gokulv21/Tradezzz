@@ -1,4 +1,4 @@
-CREATE TABLE "notifications" (
+CREATE TABLE "tradezzz_notifications" (
 	"id" text PRIMARY KEY NOT NULL,
 	"owner_email" text NOT NULL,
 	"org_id" text,
@@ -12,4 +12,4 @@ CREATE TABLE "notifications" (
 	"created_at" text DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX "notifications_owner_read_idx" ON "notifications" USING btree ("owner_email","is_read","created_at");
+CREATE INDEX "tradezzz_notifications_owner_read_idx" ON "tradezzz_notifications" USING btree ("owner_email","is_read","created_at");

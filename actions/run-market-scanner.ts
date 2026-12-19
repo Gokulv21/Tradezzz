@@ -1,6 +1,6 @@
 import { defineAction, fail } from "@agent-native/core/action";
 import { getRequestUserEmail } from "@agent-native/core/server/request-context";
-import { and, asc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "../server/db.js";
 import { generateTradeDecision } from "../server/lib/decision-engine.js";
@@ -63,8 +63,9 @@ export default defineAction({
             eq(schema.historicalCandles.timeframe, timeframe),
           ),
         )
-        .orderBy(asc(schema.historicalCandles.timestampUtc))
+        .orderBy(desc(schema.historicalCandles.timestampUtc))
         .limit(250);
+      candles.reverse();
 
       if (candles.length === 0) continue;
 

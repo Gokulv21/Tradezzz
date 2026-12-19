@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useActionQuery } from "@agent-native/core/client/hooks";
+import AiTraderChatView from "@/components/trading/AiTraderChatView";
+import ChartsView from "@/components/trading/ChartsView";
 import OnboardingView from "@/components/trading/OnboardingView";
 import MarketScannerView from "@/components/trading/MarketScannerView";
 import BillingView from "@/components/trading/BillingView";
@@ -44,27 +46,37 @@ import {
   IconX,
 } from "@tabler/icons-react";
 
-const groups = [
+const primaryGroups = [
   {
-    label: "WORKSPACE",
+    label: "TRADE",
     items: [
-      { name: "Overview", path: "/", icon: IconLayoutDashboard },
-      { name: "Market scanner", path: "/market-scanner", icon: IconRadar },
-      { name: "Trading signals", path: "/trading-signals", icon: IconBolt },
-      { name: "Backtesting", path: "/backtesting", icon: IconFlask },
-      { name: "Paper trading", path: "/paper-trading", icon: IconReceipt },
-      { name: "Portfolio", path: "/portfolio", icon: IconBriefcase },
-      { name: "AI Mentor", path: "/mentor", icon: IconSparkles },
+      { name: "AI Trader", path: "/", icon: IconSparkles },
+      { name: "Charts & watchlist", path: "/charts", icon: IconChartCandle },
+      { name: "Portfolio & orders", path: "/paper-trading", icon: IconWallet },
     ],
   },
   {
     label: "ACCOUNT",
     items: [
       {
-        name: "Onboarding & risk",
+        name: "Risk & settings",
         path: "/account-settings",
         icon: IconSettings,
       },
+      { name: "Billing & plan", path: "/billing", icon: IconReceipt },
+    ],
+  },
+];
+
+const moreGroups = [
+  {
+    label: "MORE TOOLS",
+    items: [
+      { name: "Overview", path: "/overview", icon: IconLayoutDashboard },
+      { name: "Market scanner", path: "/market-scanner", icon: IconRadar },
+      { name: "Trading signals", path: "/trading-signals", icon: IconBolt },
+      { name: "Backtesting", path: "/backtesting", icon: IconFlask },
+      { name: "AI Mentor", path: "/mentor", icon: IconSparkles },
       {
         name: "Broker connections",
         path: "/broker-connections",
@@ -76,14 +88,15 @@ const groups = [
         icon: IconActivity,
       },
       { name: "Notifications", path: "/notifications", icon: IconBell },
-      { name: "Billing & plan", path: "/billing", icon: IconReceipt },
       { name: "Admin & audit", path: "/admin", icon: IconShieldCheck },
     ],
   },
 ];
 
 const pageTitles: Record<string, string> = {
-  "/": "Overview",
+  "/": "AI Trader",
+  "/charts": "Charts & watchlist",
+  "/overview": "Overview",
   "/market-scanner": "Market scanner",
   "/stock-details": "Stock details",
   "/trading-signals": "Trading signals",
@@ -113,7 +126,7 @@ function Sidebar({ close }: { close: () => void }) {
         </span>
       </Link>
       <nav className="side-nav">
-        {groups.map((group) => (
+        {primaryGroups.map((group) => (
           <div className="nav-group" key={group.label}>
             <div className="nav-label">{group.label}</div>
             {group.items.map((item) => (
@@ -121,11 +134,21 @@ function Sidebar({ close }: { close: () => void }) {
             ))}
           </div>
         ))}
+        <details className="nav-more">
+          <summary>More tools</summary>
+          {moreGroups.map((group) => (
+            <div className="nav-group" key={group.label}>
+              {group.items.map((item) => (
+                <NavItem key={item.path} {...item} close={close} />
+              ))}
+            </div>
+          ))}
+        </details>
       </nav>
       <div className="sidebar-bottom">
         <div>
-          <strong>Mode B: User-Confirmed</strong>
-          <span>Automated orders disabled</span>
+          <strong>Paper trading</strong>
+          <span>Virtual money · your own Risk Engine limits</span>
         </div>
       </div>
     </aside>
@@ -152,7 +175,6 @@ function NavItem({
     >
       <Icon size={18} stroke={1.7} />
       <span>{name}</span>
-      {name === "Trading signals" && <span className="nav-new">PHASE 2</span>}
     </Link>
   );
 }
@@ -514,6 +536,10 @@ export default function TradingDashboard() {
           </header>
           <main className="page-content">
             {pathname === "/" ? (
+              <AiTraderChatView />
+            ) : pathname === "/charts" ? (
+              <ChartsView />
+            ) : pathname === "/overview" ? (
               <Dashboard />
             ) : pathname === "/market-scanner" ? (
               <MarketScannerView />

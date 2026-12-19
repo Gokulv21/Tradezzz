@@ -1,6 +1,7 @@
 import { defineNitroPlugin } from "@agent-native/core/server";
-import { startAgentNativeOtel } from "@agent-native/otel";
 
-export default defineNitroPlugin(() => {
+export default defineNitroPlugin(async () => {
+  if (process.env.NODE_ENV !== "production") return;
+  const { startAgentNativeOtel } = await import("@agent-native/otel");
   startAgentNativeOtel();
 });
