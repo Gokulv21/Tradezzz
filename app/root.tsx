@@ -10,7 +10,10 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import type { LinksFunction } from "react-router";
 
 import { Layout as AppLayout } from "@/components/layout/Layout";
-import { ClerkProviderWrapper } from "@/components/trading/ClerkProviderWrapper";
+import {
+  ClerkAuthGate,
+  ClerkProviderWrapper,
+} from "@/components/trading/ClerkProviderWrapper";
 import { AppToolkitProvider } from "@/components/ui/toolkit-provider";
 import { useNavigationState } from "@/hooks/use-navigation-state";
 import { APP_NAME, APP_TITLE } from "@/lib/app-config";
@@ -81,12 +84,14 @@ export default function Root() {
   return (
     <ClerkProviderWrapper>
       <AppToolkitProvider>
-        <AppProviders queryClient={queryClient}>
-          <DbSyncSetup />
-          <AppLayout>
-            <Outlet />
-          </AppLayout>
-        </AppProviders>
+        <ClerkAuthGate>
+          <AppProviders queryClient={queryClient}>
+            <DbSyncSetup />
+            <AppLayout>
+              <Outlet />
+            </AppLayout>
+          </AppProviders>
+        </ClerkAuthGate>
       </AppToolkitProvider>
     </ClerkProviderWrapper>
   );
